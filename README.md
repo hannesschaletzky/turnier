@@ -6,7 +6,7 @@ Node ohne Abhängigkeiten: `node:http` und `node:sqlite`, die Seite ist reines H
 ## Was es kann
 
 - **Modi:** wechselnde Partner (Einzelspieler, jede Runde neue Teams), jeder gegen jeden (feste Teams),
-  K.-o. (mit Spiel um Platz 3) und Doppel-K.-o. (mit zweitem Finale, wenn nötig). 2 bis 64 Teams,
+  Single Out (K.-o., mit Spiel um Platz 3) und Double Out (Doppel-K.-o., mit zweitem Finale, wenn nötig). 2 bis 64 Teams,
   Freilose für die Bestgesetzten.
 - **Beach-Wertung:** 1 Satz oder 2 Gewinnsätze, Punktzahl und Entscheidungssatz wählbar, 2 Punkte Vorsprung
   an oder aus. Eingaben werden geprüft (21:20 geht nicht, 23:21 schon).

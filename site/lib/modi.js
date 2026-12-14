@@ -13,8 +13,8 @@ import { spielplan } from "./plan.js";
 export const MODI = Object.freeze({
   partner: { name: "Wechselnde Partner", teams: false, min: 4, max: 60 },
   jeder: { name: "Jeder gegen jeden", teams: true, min: 2, max: 40 },
-  ko: { name: "K.-o.", teams: true, min: 2, max: 64 },
-  doppelko: { name: "Doppel-K.-o.", teams: true, min: 2, max: 64 },
+  ko: { name: "Single Out", teams: true, min: 2, max: 64 },
+  doppelko: { name: "Double Out", teams: true, min: 2, max: 64 },
 });
 
 export const FREI = Object.freeze({ frei: true });
