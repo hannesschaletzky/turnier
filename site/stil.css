@@ -1,0 +1,116 @@
+/* Beach-Turnier: gleicher Stil wie tzky.dev (hell, schlicht, ein Akzent), gebaut fürs Handy am Spielfeld. */
+:root {
+  --papier: #f4f3ef;
+  --flaeche: #ffffff;
+  --tinte: #111111;
+  --leise: #6b6a66;
+  --linie: #d9d7d0;
+  --akzent: #ff4d00;
+  --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--papier); color: var(--tinte); font: 17px/1.5 var(--sans); }
+::selection { background: var(--akzent); color: #fff; }
+[hidden] { display: none !important; }
+
+.seite { max-width: 720px; margin: 0 auto; padding: 24px 18px 48px; }
+
+.label { font: 12px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--leise); }
+
+.kopf { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.kopf a { color: var(--tinte); font-weight: 600; text-decoration: none; }
+.kopf a:hover, .kopf a:focus-visible { text-decoration: underline; text-decoration-color: var(--akzent); text-underline-offset: 3px; }
+.quadrat { display: inline-block; width: 0.55em; height: 0.55em; margin-left: 0.2em; background: var(--akzent); }
+
+h1 { margin: 48px 0 6px; font-size: clamp(44px, 12vw, 80px); line-height: 0.95; letter-spacing: -0.045em; font-weight: 800; }
+.unter { margin: 0 0 32px; color: var(--leise); }
+h2 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+
+/* Formular */
+.feld { display: flex; flex-direction: column; gap: 6px; margin-bottom: 18px; }
+textarea, input[type="number"] {
+  font: inherit;
+  color: inherit;
+  background: var(--flaeche);
+  border: 1px solid var(--linie);
+  border-radius: 6px;
+  padding: 10px 12px;
+  width: 100%;
+}
+textarea { resize: vertical; min-height: 180px; line-height: 1.5; }
+textarea:focus, input:focus { outline: 2px solid var(--akzent); outline-offset: 0; border-color: transparent; }
+.zwei { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.info { margin: 0 0 8px; color: var(--leise); min-height: 3em; }
+.fehler { margin: 0 0 12px; color: #b42318; font-weight: 600; }
+.fehler:empty { display: none; }
+
+.knopf {
+  font: 600 17px/1 var(--sans);
+  color: #fff;
+  background: var(--tinte);
+  border: 0;
+  border-radius: 6px;
+  padding: 16px 22px;
+  width: 100%;
+  cursor: pointer;
+}
+.knopf:hover, .knopf:focus-visible { background: var(--akzent); }
+.knopf:focus-visible { outline: 2px solid var(--tinte); outline-offset: 2px; }
+.knopf.leise { background: transparent; color: var(--tinte); border: 1px solid var(--tinte); }
+.knopf.leise:hover, .knopf.leise:focus-visible { background: var(--tinte); color: #fff; }
+
+/* Turnier */
+.sprung { display: flex; gap: 18px; margin: 28px 0 16px; }
+.sprung a { color: var(--leise); text-decoration: none; }
+.sprung a:hover, .sprung a:focus-visible { color: var(--tinte); text-decoration: underline; }
+
+.runde { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 14px 14px 6px; margin-bottom: 14px; scroll-margin-top: 12px; }
+.runde.jetzt { border-color: var(--tinte); box-shadow: inset 4px 0 0 var(--akzent); }
+.runde-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 8px; }
+.pause { margin: 0; }
+
+.spiel {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-areas: "feld feld feld" "a stand b";
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--linie);
+}
+.feldnr { grid-area: feld; }
+.team-a { grid-area: a; }
+.team-b { grid-area: b; text-align: right; }
+.stand { grid-area: stand; display: flex; align-items: center; gap: 4px; }
+.team { font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.team.sieg { font-weight: 750; }
+.team.sieg::after { content: ""; display: inline-block; width: 0.45em; height: 0.45em; margin-left: 0.35em; background: var(--akzent); vertical-align: 0.1em; }
+.team-b.sieg::after { display: none; }
+.team-b.sieg::before { content: ""; display: inline-block; width: 0.45em; height: 0.45em; margin-right: 0.35em; background: var(--akzent); vertical-align: 0.1em; }
+.spiel:not(.fertig) .team { color: var(--tinte); }
+.spiel.fertig .team:not(.sieg) { color: var(--leise); }
+.punkte { width: 3.2em; text-align: center; padding: 10px 4px; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.punkte::-webkit-outer-spin-button, .punkte::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.trenner { color: var(--leise); }
+
+#tabelle { margin-top: 36px; scroll-margin-top: 12px; }
+.hinweis { margin: 4px 0 12px; }
+.tabelle-rahmen { overflow-x: auto; background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--linie); }
+thead th { font: 12px/1.4 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--leise); font-weight: 400; }
+tbody th { font-weight: 600; }
+tbody tr:last-child > * { border-bottom: 0; }
+tbody tr:first-child th { color: var(--akzent); }
+.zahl, thead th:nth-child(n + 3) { text-align: right; }
+
+.ende { margin-top: 36px; display: flex; flex-direction: column; gap: 10px; }
+
+@media (min-width: 640px) {
+  .seite { padding-top: 40px; }
+  .spiel { grid-template-columns: 4.5em 1fr auto 1fr; grid-template-areas: "feld a stand b"; }
+  .knopf { width: auto; align-self: flex-start; }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "turnier",
+  "private": true,
+  "type": "module",
+  "description": "Spielplan für Beachvolleyball 2 gegen 2 mit wechselnden Partnern. Keine Abhängigkeiten.",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beach-Turnier · tzky.dev</title>
+<meta name="description" content="Spielplan für Beachvolleyball 2 gegen 2: jede Runde neue Partner, alle spielen gleich oft, Tabelle live.">
+<meta name="theme-color" content="#f4f3ef">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ff4d00'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/stil.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<div class="seite">
+  <header class="kopf label">
+    <a href="https://tzky.dev">tzky<span class="quadrat" aria-hidden="true"></span></a>
+    <span>Beach-Turnier</span>
+  </header>
+
+  <!-- Schritt 1: Spieler und Felder -->
+  <main id="aufbau" hidden>
+    <h1>Beach-Turnier</h1>
+    <p class="unter">2 gegen 2, jede Runde neue Partner. Alle spielen gleich oft.</p>
+
+    <form id="form" novalidate>
+      <label class="feld">
+        <span class="label">Spieler, einer pro Zeile</span>
+        <textarea id="namen" rows="8" autocomplete="off" autocapitalize="words" spellcheck="false"></textarea>
+      </label>
+
+      <div class="zwei">
+        <label class="feld">
+          <span class="label">Felder</span>
+          <input id="felder" type="number" inputmode="numeric" min="1" step="1">
+        </label>
+        <label class="feld">
+          <span class="label">Runden</span>
+          <input id="runden" type="number" inputmode="numeric" min="1" step="1">
+        </label>
+      </div>
+
+      <p id="info" class="info" aria-live="polite"></p>
+      <p id="fehler" class="fehler" role="alert"></p>
+
+      <button type="submit" class="knopf">Spielplan erstellen</button>
+    </form>
+  </main>
+
+  <!-- Schritt 2: Runden und Tabelle -->
+  <main id="turnier" hidden>
+    <nav class="sprung label" aria-label="Abschnitte">
+      <a href="#rundenliste">Runden</a>
+      <a href="#tabelle">Tabelle</a>
+    </nav>
+
+    <section id="rundenliste" aria-label="Runden"></section>
+
+    <section id="tabelle" aria-labelledby="tabelle-titel">
+      <h2 id="tabelle-titel">Tabelle</h2>
+      <p class="label hinweis">Sortiert nach Siegquote, dann Punktdifferenz pro Spiel.</p>
+      <div class="tabelle-rahmen">
+        <table>
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Spiele</th><th scope="col">Siege</th><th scope="col">Diff.</th></tr>
+          </thead>
+          <tbody id="tabelle-zeilen"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="ende">
+      <button type="button" id="neu" class="knopf leise">Neues Turnier</button>
+      <p class="label">Alles bleibt nur in diesem Browser gespeichert.</p>
+    </div>
+  </main>
+
+  <noscript><p>Für den Spielplan braucht es JavaScript.</p></noscript>
+</div>
+</body>
+</html>
