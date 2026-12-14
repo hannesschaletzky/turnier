@@ -14,7 +14,7 @@ function pruefe(bedingung, text) {
 const ganz = (x, min, max) => Number.isInteger(x) && x >= min && x <= max;
 const text = (x, max) => typeof x === "string" && x.trim().length > 0 && x.length <= max;
 
-function quelle(q, idsVorher, anzahl, partner) {
+function quelle(q, idsVorher, anzahl, partner, gruppen) {
   pruefe(q && typeof q === "object", "Spielseite fehlt.");
   if (q.frei === true) return { frei: true };
   if ("team" in q) {
@@ -24,6 +24,10 @@ function quelle(q, idsVorher, anzahl, partner) {
   if ("spieler" in q) {
     pruefe(partner && Array.isArray(q.spieler) && q.spieler.length === 2 && q.spieler.every((i) => ganz(i, 0, anzahl - 1)) && q.spieler[0] !== q.spieler[1], "Ungültige Spieler.");
     return { spieler: [q.spieler[0], q.spieler[1]] };
+  }
+  if ("gruppe" in q) {
+    pruefe(gruppen && ganz(q.gruppe, 0, gruppen.anzahl - 1) && ganz(q.platz, 1, gruppen.weiter), "Ungültiger Gruppenplatz.");
+    return { gruppe: q.gruppe, platz: q.platz };
   }
   const art = "sieger" in q ? "sieger" : "verlierer" in q ? "verlierer" : null;
   pruefe(art && idsVorher.has(q[art]), "Ungültiger Verweis auf ein anderes Spiel.");
@@ -53,12 +57,21 @@ export function bereinigen(doc) {
     pruefe(Array.isArray(doc.spiele) && doc.spiele.length <= GRENZEN.spiele, "Zu viele Spiele.");
 
     const partner = doc.modus === "partner";
+    let gruppen = null;
+    if (doc.modus === "gruppen") {
+      const g = doc.gruppen;
+      pruefe(Array.isArray(g) && g.length >= 1 && g.length <= 16 && g.every((x) => Array.isArray(x) && x.length >= 2), "Ungültige Gruppen.");
+      const alle = g.flat();
+      pruefe(alle.length === teilnehmer.length && alle.every((i) => ganz(i, 0, teilnehmer.length - 1)) && new Set(alle).size === alle.length, "Jedes Team muss in genau einer Gruppe sein.");
+      pruefe(ganz(doc.weiter, 1, Math.min(...g.map((x) => x.length))), "Ungültige Zahl der Weiterkommenden.");
+      gruppen = { anzahl: g.length, weiter: doc.weiter, liste: g.map((x) => [...x]) };
+    }
     const ids = new Set();
     const spiele = doc.spiele.map((s) => {
       pruefe(s && ganz(s.id, 1, 1e6) && !ids.has(s.id), "Ungültige Spiel-Nummer.");
       // Verweise nur auf frühere Spiele: so kann kein Kreis entstehen
-      const a = quelle(s.a, ids, teilnehmer.length, partner);
-      const b = quelle(s.b, ids, teilnehmer.length, partner);
+      const a = quelle(s.a, ids, teilnehmer.length, partner, gruppen);
+      const b = quelle(s.b, ids, teilnehmer.length, partner, gruppen);
       pruefe(Array.isArray(s.saetze) && s.saetze.length <= GRENZEN.saetze, "Zu viele Sätze.");
       const saetze = s.saetze.map((satz) => {
         pruefe(Array.isArray(satz) && satz.length === 2 && satz.every((x) => ganz(x, 0, 99)), "Ungültiger Satz.");
@@ -67,10 +80,15 @@ export function bereinigen(doc) {
       const r = { id: s.id, a, b, saetze };
       if (s.runde !== undefined) { pruefe(ganz(s.runde, 1, 1000), "Ungültige Runde."); r.runde = s.runde; }
       if (s.feld !== undefined) { pruefe(ganz(s.feld, 1, GRENZEN.felder), "Ungültiges Feld."); r.feld = s.feld; }
-      if (s.bereich !== undefined) { pruefe(["W", "L", "F", "P3"].includes(s.bereich), "Ungültiger Bereich."); r.bereich = s.bereich; }
+      if (s.bereich !== undefined) { pruefe(["W", "L", "F", "P3", "G"].includes(s.bereich), "Ungültiger Bereich."); r.bereich = s.bereich; }
       if (s.stufe !== undefined) { pruefe(ganz(s.stufe, 0, 100000), "Ungültige Stufe."); r.stufe = s.stufe; }
       if (s.raus !== undefined) { pruefe([null, "beide", "b"].includes(s.raus), "Ungültige Angabe."); r.raus = s.raus; }
       if (s.platz !== undefined) { pruefe(s.platz === 3, "Ungültiger Platz."); r.platz = 3; }
+      if (s.gruppe !== undefined) {
+        pruefe(gruppen && ganz(s.gruppe, 0, gruppen.anzahl - 1), "Ungültige Gruppe.");
+        pruefe([a, b].every((q) => "team" in q && gruppen.liste[s.gruppe].includes(q.team)), "Gruppenspiel mit Team aus einer anderen Gruppe.");
+        r.gruppe = s.gruppe;
+      }
       if (s.nurWennVerloren !== undefined) { pruefe(ids.has(s.nurWennVerloren), "Ungültiger Verweis."); r.nurWennVerloren = s.nurWennVerloren; }
       ids.add(s.id);
       return r;
@@ -83,6 +101,10 @@ export function bereinigen(doc) {
       daten.pausen = doc.pausen.map((p) => [...p]);
     }
     if (doc.dritter !== undefined) daten.dritter = doc.dritter === true;
+    if (gruppen) {
+      daten.gruppen = gruppen.liste;
+      daten.weiter = gruppen.weiter;
+    }
     return { ok: true, daten };
   } catch (e) {
     if (e instanceof Ungueltig) return { ok: false, fehler: e.message };

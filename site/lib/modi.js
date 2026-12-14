@@ -6,6 +6,7 @@
 //   { sieger: id }       Sieger von Spiel id
 //   { verlierer: id }    Verlierer von Spiel id
 //   { frei: true }       Freilos
+//   { gruppe: g, platz: p }  wer Gruppe g auf Platz p abschließt (Gruppen + K.-o.)
 // So hängen K.-o.-Bäume zusammen, ohne dass beim Eintragen etwas umgebaut werden muss.
 
 import { spielplan } from "./plan.js";
@@ -15,6 +16,7 @@ export const MODI = Object.freeze({
   jeder: { name: "Jeder gegen jeden", teams: true, min: 2, max: 40 },
   ko: { name: "Single Out", teams: true, min: 2, max: 64 },
   doppelko: { name: "Double Out", teams: true, min: 2, max: 64 },
+  gruppen: { name: "Gruppen + K.-o.", teams: true, min: 4, max: 64 },
 });
 
 export const FREI = Object.freeze({ frei: true });
@@ -98,9 +100,9 @@ function jeder({ teilnehmer, felder }) {
 
 // ---------- K.-o. und Doppel-K.-o. ----------
 
-function gewinnerBaum(n, id, bereich) {
+function gewinnerBaum(n, id, bereich, quelleVon = (setz) => ({ team: setz - 1 })) {
   const p = zweierPotenz(n);
-  const quelle = (setz) => (setz <= n ? { team: setz - 1 } : FREI);
+  const quelle = (setz) => (setz <= n ? quelleVon(setz) : FREI);
   const reihen = [];
   const folge = setzReihenfolge(p);
   let vorher = [];
@@ -121,9 +123,8 @@ function gewinnerBaum(n, id, bereich) {
   return reihen;
 }
 
-function ko({ teilnehmer, dritter }) {
-  const id = zaehler();
-  const reihen = gewinnerBaum(teilnehmer.length, id, "W");
+function ko({ teilnehmer, dritter }, id = zaehler(), quelleVon = undefined) {
+  const reihen = gewinnerBaum(teilnehmer.length, id, "W", quelleVon);
   const k = reihen.length;
   reihen.forEach((reihe, r) => reihe.forEach((s) => {
     s.stufe = 10 * (r + 1);
@@ -195,6 +196,94 @@ function doppelko({ teilnehmer }) {
   return { spiele: [...gewinner.flat(), ...verlierer.flat(), f1, f2] };
 }
 
+// ---------- Gruppen + K.-o. ----------
+
+/** Name einer Gruppe: 0 → "A". */
+export const gruppenName = (g) => String.fromCharCode(65 + g);
+
+/** Verteilt n Teams per Schlange auf g Gruppen: 1., 2., 3. der Setzliste in verschiedene Gruppen, die Größen unterscheiden sich höchstens um 1. */
+export function gruppenBilden(n, g) {
+  const gruppen = Array.from({ length: g }, () => []);
+  for (let i = 0; i < n; i++) {
+    const reihe = Math.floor(i / g);
+    const pos = i % g;
+    gruppen[reihe % 2 ? g - 1 - pos : pos].push(i);
+  }
+  return gruppen;
+}
+
+/** Welche Gruppen- und Weiter-Zahlen gehen bei n Teams? */
+export function gruppenGrenzen(n, g) {
+  const maxGruppen = Math.min(16, Math.floor(n / 2));
+  const maxWeiter = g >= 1 ? Math.floor(n / g) : 0;
+  return { maxGruppen, maxWeiter };
+}
+
+/**
+ * Setzliste für den K.-o. nach den Gruppen: erst alle Gruppensieger, dann alle Zweiten usw.
+ * Danach wird getauscht, bis in der ersten K.-o.-Runde keine zwei Teams aus derselben Gruppe aufeinandertreffen.
+ */
+export function gruppenSetzliste(g, weiter) {
+  const liste = [];
+  for (let platz = 1; platz <= weiter; platz++) for (let gruppe = 0; gruppe < g; gruppe++) liste.push({ gruppe, platz });
+  if (g < 2) return liste;
+  const folge = setzReihenfolge(zweierPotenz(liste.length));
+  const paare = [];
+  for (let i = 0; i < folge.length; i += 2) paare.push([folge[i] - 1, folge[i + 1] - 1]);
+  const konflikte = () => paare.filter(([x, y]) => x < liste.length && y < liste.length && liste[x].gruppe === liste[y].gruppe).length;
+  let jetzt = konflikte();
+  // Erst nur hintere Plätze tauschen, damit die Gruppensieger ihre Setzplätze (und Freilose) behalten
+  for (const abPlatz of [2, 1]) {
+    for (let schritt = 0; jetzt > 0 && schritt < 200; schritt++) {
+      let besser = false;
+      for (let u = liste.length - 1; u >= 0 && !besser; u--) {
+        for (let v = u - 1; v >= 0 && !besser; v--) {
+          const [x, y] = [liste[u], liste[v]];
+          if (x.platz !== y.platz || x.platz < abPlatz || x.gruppe === y.gruppe) continue;
+          [liste[u], liste[v]] = [y, x];
+          const neu = konflikte();
+          if (neu < jetzt) {
+            jetzt = neu;
+            besser = true;
+          } else [liste[u], liste[v]] = [x, y];
+        }
+      }
+      if (!besser) break;
+    }
+  }
+  return liste;
+}
+
+function gruppenKo({ teilnehmer, felder, gruppen: g, weiter, dritter }) {
+  const n = teilnehmer.length;
+  const { maxGruppen, maxWeiter } = gruppenGrenzen(n, g);
+  if (!Number.isInteger(g) || g < 1 || g > maxGruppen) throw new Error(`Bei ${n} Teams gehen 1 bis ${maxGruppen} Gruppen.`);
+  if (!Number.isInteger(weiter) || weiter < 1 || weiter > maxWeiter) throw new Error(`Pro Gruppe können 1 bis ${maxWeiter} Teams weiterkommen.`);
+  if (g * weiter < 2) throw new Error("Es müssen mindestens 2 Teams in den K.-o. kommen.");
+
+  const gruppen = gruppenBilden(n, g);
+  const f = Math.max(1, Math.min(felder || g, Math.floor(n / 2)));
+  const id = zaehler();
+  const spiele = [];
+  // Alle Gruppen spielen ihre k-te Runde gleichzeitig; mehr Spiele als Felder → mehrere Durchgänge
+  const plaene = gruppen.map((mitglieder) => kreisRunden(mitglieder.length).map((paare) => paare.map(([x, y]) => [mitglieder[x], mitglieder[y]])));
+  const rundenAnzahl = Math.max(...plaene.map((p) => p.length));
+  let runde = 0;
+  for (let r = 0; r < rundenAnzahl; r++) {
+    const alle = plaene.flatMap((plan, gi) => (plan[r] ?? []).map((paar) => ({ gi, paar })));
+    for (let i = 0; i < alle.length; i += f) {
+      runde++;
+      alle.slice(i, i + f).forEach(({ gi, paar: [x, y] }, k) => {
+        spiele.push({ id: id(), bereich: "G", gruppe: gi, runde, feld: k + 1, a: { team: x }, b: { team: y }, saetze: [] });
+      });
+    }
+  }
+
+  const setz = gruppenSetzliste(g, weiter);
+  const k = ko({ teilnehmer: setz, dritter }, id, (s) => ({ ...setz[s - 1] }));
+  return { felder: f, gruppen, weiter, spiele: [...spiele, ...k.spiele] };
+}
+
 /**
  * Erzeugt die Spiele für ein neues Turnier.
  * @param {{modus: string, teilnehmer: {name: string}[], felder?: number, runden?: number, dritter?: boolean, startwert?: number}} e
@@ -208,5 +297,6 @@ export function erzeugen(e) {
   if (e.modus === "partner") return partner(e);
   if (e.modus === "jeder") return jeder(e);
   if (e.modus === "ko") return ko(e);
+  if (e.modus === "gruppen") return gruppenKo(e);
   return doppelko(e);
 }

@@ -152,3 +152,14 @@ tbody tr.erster th, .tabelle tbody tr:first-child th { color: var(--akzent); }
   .knopf { width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .meldung { transition: none; } }
+
+/* Gruppen + K.-o. */
+.gruppe { margin-bottom: 18px; }
+.gruppe-titel { font-size: 19px; margin-bottom: 8px; }
+.gruppe-titel .label { font-weight: 400; }
+tr.weiter td:first-child { box-shadow: inset 3px 0 0 var(--akzent); }
+.reiter { overflow-x: auto; scrollbar-width: none; }
+.reiter button { white-space: nowrap; }
+@media (max-width: 480px) {
+  .reiter button { padding-inline: 9px; }
+}

@@ -1,7 +1,7 @@
 // Oberfläche von turnier.tzky.dev. Kein Framework: DOM-Funktionen, Namen immer als Text (nie als HTML).
-import { MODI, erzeugen } from "./lib/modi.js";
+import { MODI, erzeugen, gruppenGrenzen, gruppenBilden } from "./lib/modi.js";
 import { vorschlag, spieleProSpieler } from "./lib/plan.js";
-import { aufloesen, seitenName, platzhalter, tabelle, platzierung } from "./lib/turnier.js";
+import { aufloesen, seitenName, platzhalter, tabelle, platzierung, gruppenTabellen } from "./lib/turnier.js";
 import { spielAuswerten, satzZiel, wertungText } from "./lib/wertung.js";
 import { bereinigen } from "./lib/schema.js";
 
@@ -72,17 +72,24 @@ function modusLesen() {
   return document.querySelector('input[name="modus"]:checked').value;
 }
 
+// Felder, die das Formular selbst vorschlägt, bis jemand sie von Hand ändert
+const auto = (id, wert) => {
+  if ($(id).dataset.hand !== "1") $(id).value = wert;
+};
+
 function formAktualisieren(felderNeu) {
   const modus = modusLesen();
   const m = MODI[modus];
   const namen = teilnehmerLesen();
   const n = new Set(namen.map((x) => x.toLowerCase())).size;
   const ko = modus === "ko" || modus === "doppelko";
+  const gruppen = modus === "gruppen";
 
   $("teilnehmer-label").textContent = m.teams ? "Teams, eins pro Zeile (z. B. Anna / Ben)" : "Spieler, einer pro Zeile";
-  $("teilnehmer-hinweis").textContent = ko ? "Reihenfolge = Setzliste: oben steht das stärkste Team." : "";
-  $("zufall-feld").hidden = !ko;
-  $("dritter-feld").hidden = modus !== "ko";
+  $("teilnehmer-hinweis").textContent = ko ? "Reihenfolge = Setzliste: oben steht das stärkste Team." : gruppen ? "Reihenfolge = Setzliste: die Besten kommen in verschiedene Gruppen." : "";
+  $("zufall-feld").hidden = !(ko || gruppen);
+  $("dritter-feld").hidden = !(modus === "ko" || gruppen);
+  $("gruppen-feld").hidden = !gruppen;
   $("felder-feld").hidden = ko;
   $("runden-feld").hidden = modus !== "partner";
   $("entscheid-feld").hidden = $("saetze").value === "1";
@@ -106,6 +113,31 @@ function formAktualisieren(felderNeu) {
       pause ? `Pro Runde ${pause === 1 ? "pausiert 1" : `pausieren ${pause}`}.` : "Niemand pausiert.",
       runden >= rundenAlle ? "Jeder spielt mindestens einmal mit jedem." : `Für „jeder mit jedem“ braucht es ${rundenAlle} Runden.`,
     );
+  } else if (gruppen) {
+    const { maxGruppen } = gruppenGrenzen(n, 1);
+    auto("gruppen", Math.min(maxGruppen, Math.max(1, Math.round(n / 4))));
+    const g = Number($("gruppen").value);
+    const { maxWeiter } = gruppenGrenzen(n, g);
+    auto("weiter", Math.min(2, maxWeiter));
+    const k = Number($("weiter").value);
+    if (felderNeu || !$("felder").value) $("felder").value = Math.min(g || 1, Math.floor(n / 2));
+    const f = Math.max(1, Math.min(Number($("felder").value) || 1, Math.floor(n / 2)));
+    if (!Number.isInteger(g) || g < 1 || g > maxGruppen) info.unshift(`Bei ${n} Teams gehen 1 bis ${maxGruppen} Gruppen.`);
+    else if (!Number.isInteger(k) || k < 1 || k > maxWeiter) info.unshift(`Pro Gruppe können 1 bis ${maxWeiter} Teams weiterkommen.`);
+    else if (g * k < 2) info.unshift("Es müssen mindestens 2 Teams in den K.-o. kommen.");
+    else {
+      const groessen = gruppenBilden(n, g).map((x) => x.length);
+      const gSpiele = groessen.reduce((s, x) => s + (x * (x - 1)) / 2, 0);
+      const q = g * k;
+      let p = 2;
+      while (p < q) p *= 2;
+      const frei = p - q;
+      const koSpiele = q - 1 + ($("dritter").checked && q >= 4 ? 1 : 0);
+      info.unshift(
+        `${n} Teams in ${g} ${g === 1 ? "Gruppe" : `Gruppen (${groessen.join(", ")})`}, ${gSpiele} Gruppenspiele auf ${f} ${f === 1 ? "Feld" : "Feldern"}.`,
+        `${g === 1 ? `Die besten ${k}` : `Pro Gruppe ${k === 1 ? "kommt 1" : `kommen ${k}`}`} weiter: K.-o. mit ${q} Teams, ${koSpiele} ${koSpiele === 1 ? "Spiel" : "Spiele"}${frei ? `, ${frei} ${frei === 1 ? "Freilos" : "Freilose"} für Gruppensieger` : ""}.`,
+      );
+    }
   } else if (modus === "jeder") {
     const max = Math.floor(n / 2);
     if (felderNeu || !$("felder").value) $("felder").value = Math.min(max, 2);
@@ -156,7 +188,7 @@ async function anlegen(e) {
   fehler.textContent = "";
   const modus = modusLesen();
   let namen = [...new Map(teilnehmerLesen().map((x) => [x.toLowerCase(), x.slice(0, 40)])).values()];
-  if ((modus === "ko" || modus === "doppelko") && $("zufall").checked) namen = mischen(namen);
+  if (["ko", "doppelko", "gruppen"].includes(modus) && $("zufall").checked) namen = mischen(namen);
   const saetze = Number($("saetze").value);
   const wertung = {
     saetze,
@@ -172,9 +204,12 @@ async function anlegen(e) {
   try {
     const teilnehmer = namen.map((name) => ({ name }));
     const startwert = crypto.getRandomValues(new Uint32Array(1))[0];
-    const aufbau = erzeugen({ modus, teilnehmer, felder: Number($("felder").value), runden: Number($("runden").value), dritter: $("dritter").checked, startwert });
+    const aufbau = erzeugen({
+      modus, teilnehmer, felder: Number($("felder").value), runden: Number($("runden").value), dritter: $("dritter").checked, startwert,
+      gruppen: Number($("gruppen").value), weiter: Number($("weiter").value),
+    });
     doc = { v: 1, name: $("name").value.trim() || "Beach-Turnier", modus, wertung, teilnehmer, ...aufbau };
-    if (modus === "ko") doc.dritter = $("dritter").checked;
+    if (modus === "ko" || modus === "gruppen") doc.dritter = $("dritter").checked;
   } catch (err) {
     fehler.textContent = err.message;
     return;
@@ -231,7 +266,13 @@ async function neuLaden() {
       return;
     }
     if (r.status !== 200) throw new Error(r.daten?.fehler ?? `Fehler ${r.status}`);
+    const erstes = !zustand.doc;
     Object.assign(zustand, { doc: r.daten.daten, version: r.daten.version, etag: r.etag });
+    // Gruppen fertig gespielt: gleich den K.-o. zeigen
+    if (erstes && zustand.doc.modus === "gruppen") {
+      const g = [...aufloesen(zustand.doc).values()].filter((e) => e.spiel.bereich === "G");
+      if (g.every((e) => e.status === "fertig")) zustand.reiter = "ko";
+    }
     meineMerken({ id: zustand.id, name: zustand.doc.name, ...(zustand.schluessel ? { schluessel: zustand.schluessel } : {}) });
     zeichnen();
   } catch (err) {
@@ -302,6 +343,7 @@ function spielKarte(doc, stand, e) {
   const editor = Boolean(zustand.schluessel);
   const kopf = [];
   if (e.nr) kopf.push(`Spiel ${e.nr}`);
+  if (s.gruppe !== undefined) kopf.push(`Gruppe ${String.fromCharCode(65 + s.gruppe)}`);
   if (s.feld) kopf.push(`Feld ${s.feld}`);
   const statusText = { wartet: "wartet", offen: s.saetze.length ? "läuft" : "offen", fertig: "", entfaellt: "entfällt", freilos: "Freilos" }[e.status] ?? "";
 
@@ -387,9 +429,9 @@ function ergebnisForm(doc, e) {
   return form;
 }
 
-function rundenListe(doc, stand) {
+function rundenListe(doc, stand, nur = () => true) {
   const runden = new Map();
-  for (const e of stand.values()) {
+  for (const e of [...stand.values()].filter(nur)) {
     const r = e.spiel.runde;
     runden.set(r, [...(runden.get(r) ?? []), e]);
   }
@@ -473,6 +515,36 @@ function tabelleZeichnen(doc, stand) {
   );
 }
 
+function gruppenZeichnen(doc, stand) {
+  const tabellen = gruppenTabellen(doc, stand);
+  return el("section", { klasse: "tabelle" },
+    el("p", { klasse: "hinweis", text: `Die besten ${doc.weiter} jeder Gruppe kommen weiter (markiert). Sortiert nach Siegen, Satzdifferenz, Punktdifferenz; bei zwei Gleichen zählt der direkte Vergleich, sonst die Setzliste.` }),
+    ...tabellen.map((t) =>
+      el("div", { klasse: "gruppe" },
+        el("h3", { text: t.name, klasse: "gruppe-titel" }, t.fertig ? el("span", { klasse: "label", text: " · fertig" }) : null),
+        el("div", { klasse: "tabelle-rahmen" },
+          el("table", {},
+            el("thead", {}, el("tr", {}, ...["#", "Team", "Sp.", "S", "Sätze", "Punkte"].map((x) => el("th", { scope: "col", text: x })))),
+            el("tbody", {},
+              ...t.zeilen.map((z) => {
+                const pd = z.punktePlus - z.punkteMinus;
+                return el("tr", { klasse: z.weiter ? "weiter" : "" },
+                  el("td", { klasse: "zahl", text: String(z.platz) }),
+                  el("th", { scope: "row", text: z.name }),
+                  el("td", { klasse: "zahl", text: String(z.spiele) }),
+                  el("td", { klasse: "zahl", text: String(z.siege) }),
+                  el("td", { klasse: "zahl", text: `${z.saetzePlus}:${z.saetzeMinus}` }),
+                  el("td", { klasse: "zahl", text: pd > 0 ? `+${pd}` : String(pd) }),
+                );
+              }),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 function platzierungZeichnen(doc, stand) {
   const p = platzierung(doc, stand);
   return el("section", { klasse: "tabelle" },
@@ -497,17 +569,28 @@ function zeichnen() {
   document.title = `${doc.name} · Beach-Turnier`;
   const stand = aufloesen(doc);
   const ko = doc.modus === "ko" || doc.modus === "doppelko";
-  const zweiter = ko ? "Platzierung" : "Tabelle";
+  const gruppen = doc.modus === "gruppen";
   const scrollY = window.scrollY;
 
+  const reiterListe = gruppen
+    ? [["spiele", "Spiele"], ["gruppen", "Gruppen"], ["ko", "K.-o."], ["stand", "Platzierung"]]
+    : [["spiele", "Spiele"], ["stand", ko ? "Platzierung" : "Tabelle"]];
+  if (!reiterListe.some(([k]) => k === zustand.reiter)) zustand.reiter = "spiele";
   const reiter = el("nav", { klasse: "reiter", "aria-label": "Ansicht" },
-    ...[["spiele", "Spiele"], ["stand", zweiter]].map(([k, t]) =>
+    ...reiterListe.map(([k, t]) =>
       el("button", { type: "button", klasse: zustand.reiter === k ? "aktiv" : "", "aria-pressed": String(zustand.reiter === k), text: t, onclick: () => { zustand.reiter = k; zeichnen(); } }),
     ),
   );
 
   let inhalt;
-  if (zustand.reiter === "stand") inhalt = ko ? platzierungZeichnen(doc, stand) : tabelleZeichnen(doc, stand);
+  if (gruppen) {
+    inhalt = {
+      spiele: () => rundenListe(doc, stand, (e) => e.spiel.bereich === "G"),
+      gruppen: () => gruppenZeichnen(doc, stand),
+      ko: () => baum(doc, stand),
+      stand: () => platzierungZeichnen(doc, stand),
+    }[zustand.reiter]();
+  } else if (zustand.reiter === "stand") inhalt = ko ? platzierungZeichnen(doc, stand) : tabelleZeichnen(doc, stand);
   else inhalt = ko ? baum(doc, stand) : rundenListe(doc, stand);
 
   const anzahl = `${doc.teilnehmer.length} ${MODI[doc.modus].teams ? "Teams" : "Spieler"}`;
@@ -542,6 +625,13 @@ $("felder").addEventListener("input", () => {
   formAktualisieren(false);
 });
 $("runden").addEventListener("input", () => formAktualisieren(false));
+for (const id of ["gruppen", "weiter"]) {
+  $(id).addEventListener("input", () => {
+    $(id).dataset.hand = $(id).value === "" ? "" : "1";
+    if (id === "gruppen") $("weiter").dataset.hand = "";
+    formAktualisieren(id === "gruppen");
+  });
+}
 $("saetze").addEventListener("change", () => formAktualisieren(false));
 window.addEventListener("popstate", route);
 document.addEventListener("click", (e) => {
