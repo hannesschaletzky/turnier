@@ -297,6 +297,7 @@ async function aendern(fn) {
     const r = await api(`/api/turniere/${zustand.id}`, { methode: "PUT", body: { daten: doc, version: zustand.version }, schluessel: zustand.schluessel }).catch(() => ({ status: 0 }));
     if (r.status === 200) {
       Object.assign(zustand, { doc, version: r.daten.version, etag: `"v${r.daten.version}"` });
+      meineMerken({ id: zustand.id, name: doc.name, modus: doc.modus });
       zeichnen();
       return melden("Gespeichert");
     }
@@ -338,6 +339,44 @@ function teilen() {
     );
   }
   return box;
+}
+
+// Titel; mit Bearbeiten-Link lässt sich der Name ändern. zustand.offen = "name" pausiert das Neuladen.
+function titel(doc) {
+  if (zustand.offen !== "name") {
+    return el("div", { klasse: "titel-zeile" },
+      el("h1", { klasse: "titel", text: doc.name }),
+      zustand.schluessel ? el("button", { type: "button", klasse: "text-knopf label", text: "Name ändern", onclick: () => { zustand.offen = "name"; zeichnen(); } }) : null,
+    );
+  }
+  const eingabe = el("input", { type: "text", id: "neuer-name", maxlength: "80", autocomplete: "off", value: doc.name, "aria-label": "Name des Turniers" });
+  const fehler = el("p", { klasse: "fehler", role: "alert" });
+  const form = el("form", { klasse: "name-form", novalidate: true },
+    eingabe,
+    fehler,
+    el("div", { klasse: "knoepfe" },
+      el("button", { type: "submit", klasse: "knopf klein-knopf", text: "Speichern" }),
+      el("button", { type: "button", klasse: "knopf klein-knopf leise", text: "Abbrechen", onclick: () => { zustand.offen = null; zeichnen(); } }),
+    ),
+  );
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const name = eingabe.value.trim();
+    if (!name) return (fehler.textContent = "Der Name darf nicht leer sein.");
+    zustand.offen = null;
+    if (name === doc.name) return zeichnen();
+    aendern((d) => {
+      d.name = name;
+    });
+  });
+  eingabe.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") {
+      zustand.offen = null;
+      zeichnen();
+    }
+  });
+  setTimeout(() => eingabe.select(), 0);
+  return form;
 }
 
 function seiteText(doc, stand, e, seite) {
@@ -603,7 +642,7 @@ function zeichnen() {
 
   const anzahl = `${doc.teilnehmer.length} ${MODI[doc.modus].teams ? "Teams" : "Spieler"}`;
   $("ansicht").replaceChildren(
-    el("h1", { klasse: "titel", text: doc.name }),
+    titel(doc),
     el("p", { klasse: "unter", text: `${MODI[doc.modus].name} · ${anzahl} · ${wertungText(doc.wertung)}` }),
     el("p", { klasse: `rolle label${zustand.schluessel ? " darf" : ""}`, text: zustand.schluessel ? "Du kannst Ergebnisse eintragen" : "Nur ansehen · aktualisiert sich von selbst" }),
     teilen(),

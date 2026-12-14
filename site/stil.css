@@ -169,3 +169,13 @@ tr.weiter td:first-child { box-shadow: inset 3px 0 0 var(--akzent); }
 @media (max-width: 480px) {
   .reiter button { padding-inline: 7px; }
 }
+
+/* Name ändern */
+.titel-zeile { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 40px 0 6px; }
+.titel-zeile h1 { margin: 0; overflow-wrap: anywhere; }
+.text-knopf { background: none; border: 0; padding: 4px 0; color: var(--leise); cursor: pointer; text-decoration: underline; text-decoration-color: var(--akzent); text-underline-offset: 3px; }
+.text-knopf:hover, .text-knopf:focus-visible { color: var(--tinte); }
+.text-knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.name-form { margin: 40px 0 6px; }
+.name-form input { width: 100%; font: 700 clamp(24px, 6vw, 36px)/1.2 var(--sans); }
+.name-form .knoepfe { margin-top: 8px; }
