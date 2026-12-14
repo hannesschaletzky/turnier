@@ -7,7 +7,7 @@ Node ohne Abhängigkeiten: `node:http` und `node:sqlite`, die Seite ist reines H
 
 - **Modi:** wechselnde Partner (Einzelspieler, jede Runde neue Teams), jeder gegen jeden (feste Teams),
   Single Out (K.-o., mit Spiel um Platz 3) und Double Out (Doppel-K.-o., mit zweitem Finale, wenn nötig). 2 bis 64 Teams,
-  Freilose für die Bestgesetzten. Dazu Gruppen + K.-o.: Teams per Schlange auf bis zu 16 Gruppen verteilt,
+  Freilose für die Bestgesetzten. Dazu Gruppe + Single Out: Teams per Schlange auf bis zu 16 Gruppen verteilt,
   jeder gegen jeden in der Gruppe, die Besten jeder Gruppe spielen Single Out. Gruppensieger sind vorne gesetzt,
   in der ersten K.-o.-Runde treffen keine zwei Teams aus derselben Gruppe aufeinander. Gleichstand in der Gruppe:
   Siege, Satzdifferenz, Punktdifferenz, bei zwei Gleichen der direkte Vergleich, zuletzt die Setzliste.

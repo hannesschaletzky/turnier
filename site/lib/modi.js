@@ -16,7 +16,7 @@ export const MODI = Object.freeze({
   jeder: { name: "Jeder gegen jeden", teams: true, min: 2, max: 40 },
   ko: { name: "Single Out", teams: true, min: 2, max: 64 },
   doppelko: { name: "Double Out", teams: true, min: 2, max: 64 },
-  gruppen: { name: "Gruppen + K.-o.", teams: true, min: 4, max: 64 },
+  gruppen: { name: "Gruppe + Single Out", teams: true, min: 4, max: 64 },
 });
 
 export const FREI = Object.freeze({ frei: true });
@@ -259,7 +259,7 @@ function gruppenKo({ teilnehmer, felder, gruppen: g, weiter, dritter }) {
   const { maxGruppen, maxWeiter } = gruppenGrenzen(n, g);
   if (!Number.isInteger(g) || g < 1 || g > maxGruppen) throw new Error(`Bei ${n} Teams gehen 1 bis ${maxGruppen} Gruppen.`);
   if (!Number.isInteger(weiter) || weiter < 1 || weiter > maxWeiter) throw new Error(`Pro Gruppe können 1 bis ${maxWeiter} Teams weiterkommen.`);
-  if (g * weiter < 2) throw new Error("Es müssen mindestens 2 Teams in den K.-o. kommen.");
+  if (g * weiter < 2) throw new Error("Es müssen mindestens 2 Teams ins Single Out kommen.");
 
   const gruppen = gruppenBilden(n, g);
   const f = Math.max(1, Math.min(felder || g, Math.floor(n / 2)));

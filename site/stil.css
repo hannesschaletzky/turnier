@@ -37,8 +37,14 @@ h2, h3 { margin: 0; letter-spacing: -0.02em; }
 /* Eigene Turniere */
 .meine { margin: 0 0 36px; }
 .meine ul { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--linie); }
-.meine li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linie); }
-.meine a { font-weight: 600; text-decoration-color: var(--akzent); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.meine li { border-bottom: 1px solid var(--linie); }
+.meine a { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
+.meine-text { display: flex; flex-direction: column; min-width: 0; }
+.meine-name { font-weight: 600; text-decoration: underline; text-decoration-color: var(--akzent); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.meine-unter { font-size: 14px; color: var(--leise); }
+.meine a .label { flex: none; }
+.meine a:hover .label, .meine a:focus-visible .label { color: var(--akzent); }
+.meine a:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 
 /* Formular */
 form#form { border-top: 1px solid var(--tinte); padding-top: 20px; }
@@ -161,5 +167,5 @@ tr.weiter td:first-child { box-shadow: inset 3px 0 0 var(--akzent); }
 .reiter { overflow-x: auto; scrollbar-width: none; }
 .reiter button { white-space: nowrap; }
 @media (max-width: 480px) {
-  .reiter button { padding-inline: 9px; }
+  .reiter button { padding-inline: 7px; }
 }

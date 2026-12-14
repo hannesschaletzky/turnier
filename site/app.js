@@ -124,7 +124,7 @@ function formAktualisieren(felderNeu) {
     const f = Math.max(1, Math.min(Number($("felder").value) || 1, Math.floor(n / 2)));
     if (!Number.isInteger(g) || g < 1 || g > maxGruppen) info.unshift(`Bei ${n} Teams gehen 1 bis ${maxGruppen} Gruppen.`);
     else if (!Number.isInteger(k) || k < 1 || k > maxWeiter) info.unshift(`Pro Gruppe können 1 bis ${maxWeiter} Teams weiterkommen.`);
-    else if (g * k < 2) info.unshift("Es müssen mindestens 2 Teams in den K.-o. kommen.");
+    else if (g * k < 2) info.unshift("Es müssen mindestens 2 Teams ins Single Out kommen.");
     else {
       const groessen = gruppenBilden(n, g).map((x) => x.length);
       const gSpiele = groessen.reduce((s, x) => s + (x * (x - 1)) / 2, 0);
@@ -135,7 +135,7 @@ function formAktualisieren(felderNeu) {
       const koSpiele = q - 1 + ($("dritter").checked && q >= 4 ? 1 : 0);
       info.unshift(
         `${n} Teams in ${g} ${g === 1 ? "Gruppe" : `Gruppen (${groessen.join(", ")})`}, ${gSpiele} Gruppenspiele auf ${f} ${f === 1 ? "Feld" : "Feldern"}.`,
-        `${g === 1 ? `Die besten ${k}` : `Pro Gruppe ${k === 1 ? "kommt 1" : `kommen ${k}`}`} weiter: K.-o. mit ${q} Teams, ${koSpiele} ${koSpiele === 1 ? "Spiel" : "Spiele"}${frei ? `, ${frei} ${frei === 1 ? "Freilos" : "Freilose"} für Gruppensieger` : ""}.`,
+        `${g === 1 ? `Die besten ${k}` : `Pro Gruppe ${k === 1 ? "kommt 1" : `kommen ${k}`}`} weiter: Single Out mit ${q} Teams, ${koSpiele} ${koSpiele === 1 ? "Spiel" : "Spiele"}${frei ? `, ${frei} ${frei === 1 ? "Freilos" : "Freilose"} für Gruppensieger` : ""}.`,
       );
     }
   } else if (modus === "jeder") {
@@ -162,12 +162,20 @@ function startZeigen() {
   const liste = meineLesen();
   $("meine").hidden = liste.length === 0;
   $("meine-liste").replaceChildren(
-    ...liste.map((t) =>
-      el("li", {},
-        el("a", { href: `/t/${t.id}${t.schluessel ? `#k=${t.schluessel}` : ""}`, text: t.name || "Turnier" }),
-        el("span", { klasse: "label", text: t.schluessel ? "bearbeiten" : "ansehen" }),
-      ),
-    ),
+    ...liste.map((t) => {
+      // Ganze Zeile ist ein Link; Modus und Datum unterscheiden gleich benannte Turniere
+      const datum = t.erstellt ?? t.zuletzt;
+      const unter = [MODI[t.modus]?.name, datum ? new Date(datum).toLocaleDateString("de-DE", { day: "numeric", month: "short", year: "numeric" }) : null].filter(Boolean).join(" · ");
+      return el("li", {},
+        el("a", { href: `/t/${t.id}${t.schluessel ? `#k=${t.schluessel}` : ""}` },
+          el("span", { klasse: "meine-text" },
+            el("span", { klasse: "meine-name", text: t.name || "Turnier" }),
+            unter ? el("span", { klasse: "meine-unter", text: unter }) : null,
+          ),
+          el("span", { klasse: "label", text: t.schluessel ? "bearbeiten →" : "ansehen →" }),
+        ),
+      );
+    }),
   );
   formAktualisieren(true);
 }
@@ -223,7 +231,7 @@ async function anlegen(e) {
   try {
     const r = await api("/api/turniere", { methode: "POST", body: { daten: p.daten } });
     if (r.status !== 201) throw new Error(r.daten?.fehler ?? `Fehler ${r.status}`);
-    meineMerken({ id: r.daten.id, name: p.daten.name, schluessel: r.daten.schluessel });
+    meineMerken({ id: r.daten.id, name: p.daten.name, modus: p.daten.modus, erstellt: Date.now(), schluessel: r.daten.schluessel });
     history.pushState(null, "", `/t/${r.daten.id}#k=${r.daten.schluessel}`);
     window.scrollTo(0, 0);
     route();
@@ -273,7 +281,7 @@ async function neuLaden() {
       const g = [...aufloesen(zustand.doc).values()].filter((e) => e.spiel.bereich === "G");
       if (g.every((e) => e.status === "fertig")) zustand.reiter = "ko";
     }
-    meineMerken({ id: zustand.id, name: zustand.doc.name, ...(zustand.schluessel ? { schluessel: zustand.schluessel } : {}) });
+    meineMerken({ id: zustand.id, name: zustand.doc.name, modus: zustand.doc.modus, ...(zustand.schluessel ? { schluessel: zustand.schluessel } : {}) });
     zeichnen();
   } catch (err) {
     if (!zustand.doc) $("ansicht").replaceChildren(el("p", { klasse: "fehler", text: "Keine Verbindung. Seite neu laden?" }));
@@ -573,7 +581,7 @@ function zeichnen() {
   const scrollY = window.scrollY;
 
   const reiterListe = gruppen
-    ? [["spiele", "Spiele"], ["gruppen", "Gruppen"], ["ko", "K.-o."], ["stand", "Platzierung"]]
+    ? [["spiele", "Spiele"], ["gruppen", "Gruppen"], ["ko", "Single Out"], ["stand", "Platzierung"]]
     : [["spiele", "Spiele"], ["stand", ko ? "Platzierung" : "Tabelle"]];
   if (!reiterListe.some(([k]) => k === zustand.reiter)) zustand.reiter = "spiele";
   const reiter = el("nav", { klasse: "reiter", "aria-label": "Ansicht" },
