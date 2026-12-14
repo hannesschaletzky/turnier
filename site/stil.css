@@ -179,3 +179,9 @@ tr.weiter td:first-child { box-shadow: inset 3px 0 0 var(--akzent); }
 .name-form { margin: 40px 0 6px; }
 .name-form input { width: 100%; font: 700 clamp(24px, 6vw, 36px)/1.2 var(--sans); }
 .name-form .knoepfe { margin-top: 8px; }
+
+/* Fuß: Impressum und Datenschutz liegen auf tzky.dev und gelten für alle Projekte */
+.fuss { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 56px; padding-top: 14px; border-top: 1px solid var(--linie); color: var(--leise); }
+.fuss nav { display: flex; gap: 16px; }
+.fuss a { color: inherit; text-decoration: none; }
+.fuss a:hover, .fuss a:focus-visible { color: var(--tinte); text-decoration: underline; text-decoration-color: var(--akzent); text-underline-offset: 3px; }
