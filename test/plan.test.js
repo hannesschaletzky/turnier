@@ -1,7 +1,7 @@
 // Tests für die Spielplan-Logik. Ausführen: node --test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spielplan, vorschlag, bewerten, spieleProSpieler, tabelle } from "../site/plan.js";
+import { spielplan, vorschlag, bewerten, spieleProSpieler } from "../site/lib/plan.js";
 
 function pruefeAufbau(plan, anzahl) {
   for (const runde of plan.runden) {
@@ -57,20 +57,4 @@ test("Felder werden auf das Mögliche begrenzt", () => {
 test("zu wenige Spieler oder Runden werden abgelehnt", () => {
   assert.throws(() => spielplan(3, 1, 3), /mindestens 4 Spieler/);
   assert.throws(() => spielplan(8, 2, 0), /mindestens eine Runde/);
-});
-
-test("Tabelle zählt nur fertige Spiele und sortiert nach Siegquote, dann Differenz", () => {
-  const namen = ["A", "B", "C", "D"];
-  const runden = [
-    { spiele: [{ a: [0, 1], b: [2, 3], pa: 21, pb: 15 }], pause: [] },
-    { spiele: [{ a: [0, 2], b: [1, 3], pa: 18, pb: 21 }], pause: [] },
-    { spiele: [{ a: [0, 3], b: [1, 2], pa: 21, pb: 21 }], pause: [] }, // unentschieden: zählt nicht
-    { spiele: [{ a: [0, 3], b: [1, 2], pa: null, pb: 12 }], pause: [] }, // unvollständig: zählt nicht
-  ];
-  const t = tabelle(namen, runden);
-  assert.deepEqual(t.map((z) => z.name), ["B", "A", "D", "C"]);
-  const b = t[0];
-  assert.equal(b.spiele, 2);
-  assert.equal(b.siege, 2);
-  assert.equal(b.plus - b.minus, 9);
 });

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beach-Turnier · tzky.dev</title>
-<meta name="description" content="Spielplan für Beachvolleyball 2 gegen 2: jede Runde neue Partner, alle spielen gleich oft, Tabelle live.">
+<meta name="description" content="Beachvolleyball-Turniere planen und teilen: wechselnde Partner, jeder gegen jeden, K.-o. und Doppel-K.-o., Sätze nach Beach-Regeln.">
 <meta name="theme-color" content="#f4f3ef">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ff4d00'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/stil.css">
@@ -13,68 +13,87 @@
 <body>
 <div class="seite">
   <header class="kopf label">
-    <a href="https://tzky.dev">tzky<span class="quadrat" aria-hidden="true"></span></a>
-    <span>Beach-Turnier</span>
+    <a href="/" class="heim">turnier<span class="quadrat" aria-hidden="true"></span></a>
+    <a href="https://tzky.dev" class="leise-link">tzky.dev</a>
   </header>
 
-  <!-- Schritt 1: Spieler und Felder -->
-  <main id="aufbau" hidden>
+  <!-- Start: neues Turnier und eigene Turniere -->
+  <main id="start" hidden>
     <h1>Beach-Turnier</h1>
-    <p class="unter">2 gegen 2, jede Runde neue Partner. Alle spielen gleich oft.</p>
+    <p class="unter">Turnier anlegen, Link teilen, Ergebnisse eintragen. Alle sehen den Stand live.</p>
+
+    <section id="meine" class="meine" hidden aria-labelledby="meine-titel">
+      <h2 id="meine-titel" class="label">Deine Turniere auf diesem Gerät</h2>
+      <ul id="meine-liste"></ul>
+    </section>
 
     <form id="form" novalidate>
+      <h2 class="abschnitt">Neues Turnier</h2>
+
       <label class="feld">
-        <span class="label">Spieler, einer pro Zeile</span>
-        <textarea id="namen" rows="8" autocomplete="off" autocapitalize="words" spellcheck="false"></textarea>
+        <span class="label">Name</span>
+        <input id="name" type="text" maxlength="80" autocomplete="off" placeholder="z. B. Sommer-Cup 2027">
       </label>
 
+      <fieldset class="feld modi">
+        <legend class="label">Modus</legend>
+        <label class="modus"><input type="radio" name="modus" value="partner" checked><span><b>Wechselnde Partner</b><small>Einzelspieler, jede Runde neue Teams. Tabelle pro Spieler.</small></span></label>
+        <label class="modus"><input type="radio" name="modus" value="jeder"><span><b>Jeder gegen jeden</b><small>Feste Teams, alle spielen gegeneinander. Tabelle.</small></span></label>
+        <label class="modus"><input type="radio" name="modus" value="ko"><span><b>K.-o.</b><small>Feste Teams, wer verliert, ist raus.</small></span></label>
+        <label class="modus"><input type="radio" name="modus" value="doppelko"><span><b>Doppel-K.-o.</b><small>Feste Teams, raus erst nach zwei Niederlagen.</small></span></label>
+      </fieldset>
+
+      <label class="feld">
+        <span class="label" id="teilnehmer-label">Spieler, einer pro Zeile</span>
+        <textarea id="teilnehmer" rows="8" autocomplete="off" autocapitalize="words" spellcheck="false"></textarea>
+        <span class="hinweis" id="teilnehmer-hinweis"></span>
+      </label>
+      <label class="haken" id="zufall-feld" hidden><input type="checkbox" id="zufall"> Setzliste zufällig auslosen</label>
+
+      <fieldset class="feld">
+        <legend class="label">Wertung</legend>
+        <div class="drei">
+          <label class="klein">Sätze
+            <select id="saetze">
+              <option value="1">1 Satz</option>
+              <option value="2" selected>2 Gewinnsätze</option>
+            </select>
+          </label>
+          <label class="klein">Satz bis
+            <input id="punkte" type="number" inputmode="numeric" min="1" max="99" value="21">
+          </label>
+          <label class="klein" id="entscheid-feld">3. Satz bis
+            <input id="entscheid" type="number" inputmode="numeric" min="1" max="99" value="15">
+          </label>
+        </div>
+        <label class="haken"><input type="checkbox" id="vorsprung" checked> 2 Punkte Vorsprung (sonst endet der Satz genau bei der Punktzahl)</label>
+      </fieldset>
+
       <div class="zwei">
-        <label class="feld">
+        <label class="feld" id="felder-feld">
           <span class="label">Felder</span>
-          <input id="felder" type="number" inputmode="numeric" min="1" step="1">
+          <input id="felder" type="number" inputmode="numeric" min="1" max="32" step="1">
         </label>
-        <label class="feld">
+        <label class="feld" id="runden-feld">
           <span class="label">Runden</span>
-          <input id="runden" type="number" inputmode="numeric" min="1" step="1">
+          <input id="runden" type="number" inputmode="numeric" min="1" max="100" step="1">
         </label>
       </div>
+      <label class="haken" id="dritter-feld" hidden><input type="checkbox" id="dritter" checked> Spiel um Platz 3</label>
 
       <p id="info" class="info" aria-live="polite"></p>
       <p id="fehler" class="fehler" role="alert"></p>
-
-      <button type="submit" class="knopf">Spielplan erstellen</button>
+      <button type="submit" class="knopf" id="anlegen">Turnier erstellen</button>
     </form>
   </main>
 
-  <!-- Schritt 2: Runden und Tabelle -->
-  <main id="turnier" hidden>
-    <nav class="sprung label" aria-label="Abschnitte">
-      <a href="#rundenliste">Runden</a>
-      <a href="#tabelle">Tabelle</a>
-    </nav>
-
-    <section id="rundenliste" aria-label="Runden"></section>
-
-    <section id="tabelle" aria-labelledby="tabelle-titel">
-      <h2 id="tabelle-titel">Tabelle</h2>
-      <p class="label hinweis">Sortiert nach Siegquote, dann Punktdifferenz pro Spiel.</p>
-      <div class="tabelle-rahmen">
-        <table>
-          <thead>
-            <tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Spiele</th><th scope="col">Siege</th><th scope="col">Diff.</th></tr>
-          </thead>
-          <tbody id="tabelle-zeilen"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <div class="ende">
-      <button type="button" id="neu" class="knopf leise">Neues Turnier</button>
-      <p class="label">Alles bleibt nur in diesem Browser gespeichert.</p>
-    </div>
+  <!-- Ein Turnier -->
+  <main id="ansicht" hidden>
+    <p id="laden" class="info">Lädt …</p>
   </main>
 
-  <noscript><p>Für den Spielplan braucht es JavaScript.</p></noscript>
+  <p id="meldung" class="meldung" role="status" aria-live="polite"></p>
+  <noscript><p>Für die Turniere braucht es JavaScript.</p></noscript>
 </div>
 </body>
 </html>

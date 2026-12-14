@@ -192,31 +192,3 @@ export function spielplan(anzahl, felder, runden, startwert = 1) {
   }
   return { felder: f, runden: bester };
 }
-
-/**
- * Tabelle aus den eingetragenen Ergebnissen. Ein Spiel zählt, sobald beide Punktzahlen da und
- * verschieden sind. Sortiert nach Siegquote, dann Punktdifferenz pro Spiel, dann erzielten Punkten.
- */
-export function tabelle(namen, runden) {
-  const zeilen = namen.map((name, i) => ({ i, name, spiele: 0, siege: 0, plus: 0, minus: 0 }));
-  for (const runde of runden) {
-    for (const s of runde.spiele) {
-      if (!Number.isInteger(s.pa) || !Number.isInteger(s.pb) || s.pa === s.pb) continue;
-      const seiten = [[s.a, s.pa, s.pb], [s.b, s.pb, s.pa]];
-      for (const [team, eigene, andere] of seiten) {
-        for (const x of team) {
-          const z = zeilen[x];
-          z.spiele++;
-          z.plus += eigene;
-          z.minus += andere;
-          if (eigene > andere) z.siege++;
-        }
-      }
-    }
-  }
-  const quote = (z) => (z.spiele ? z.siege / z.spiele : 0);
-  const diff = (z) => (z.spiele ? (z.plus - z.minus) / z.spiele : 0);
-  return zeilen.sort(
-    (x, y) => quote(y) - quote(x) || diff(y) - diff(x) || y.plus - x.plus || x.name.localeCompare(y.name),
-  );
-}

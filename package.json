@@ -2,8 +2,12 @@
   "name": "turnier",
   "private": true,
   "type": "module",
-  "description": "Spielplan für Beachvolleyball 2 gegen 2 mit wechselnden Partnern. Keine Abhängigkeiten.",
+  "description": "Beachvolleyball-Turniere planen und teilen. Keine Abhängigkeiten außer Node.",
   "scripts": {
+    "start": "node server/server.js",
     "test": "node --test"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }
